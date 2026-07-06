@@ -1,0 +1,28 @@
+# 依赖
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.local
+
+# 临时文件
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# 扣子平台导出的临时文件
+coze_export/
+*.coze
+
+# 大文件（视频/图片素材如果太大不传仓库）
+videos/*.mp4
+videos/*.mov
+images/*.png
+images/*.jpg
+!stories/**/*
