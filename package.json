@@ -1,8 +1,10 @@
 {
   "name": "douzi-starlight-studio-v1",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "type": "module",
   "scripts": {
+    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node --test scripts/test-lele.mjs",
     "build": "node scripts/build.mjs"
   }
 }

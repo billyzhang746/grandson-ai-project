@@ -1,0 +1,17 @@
+{
+  "name": "douzi-starlight-studio",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "douzi-starlight-stories",
+      "database_id": "9049101b-7ea0-486d-b67c-e2d218163384",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  }
+}
