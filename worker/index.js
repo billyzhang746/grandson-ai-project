@@ -181,7 +181,22 @@ const request=async(path,options={})=>{options.headers=Object.assign({"content-t
 function show(view){["homeView","storyView","adminView"].forEach(id=>$(id).classList.toggle("hidden",id!==view))}
 const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function loadStories(){try{const d=await request("/api/stories");stories=d.stories||[];renderStories()}catch(e){$("storyGrid").innerHTML="<p>故事暂时没有加载出来，请稍后刷新。</p>"}}
-function renderStories(){ $("storyCount").textContent=stories.length+" 篇故事";$("storyGrid").innerHTML=stories.map((s,i)=>'<article class="card"><div class="cover '+(i===1?"blue":i===2?"gold":"")+'">'+(i===0?"🌙🐇":i===1?"🐳🎵":"🦕⭐")+'</div><div class="card-body"><h3>'+esc(s.title)+'</h3><p>'+esc((s.content||"").slice(0,76))+'…</p><div class="row"><button class="btn readBtn" data-id="'+esc(s.id)+'">开始阅读</button><button class="btn alt favBtn" data-id="'+esc(s.id)+'">收藏 '+(s.favorite_count||0)+'</button></div></div></article>').join("");document.querySelectorAll(".readBtn").forEach(b=>b.onclick=()=>openStory(b.dataset.id));document.querySelectorAll(".favBtn").forEach(b=>b.onclick=()=>favorite(b.dataset.id))}
+const storyCovers = new Map([
+  ["moon-rabbit", { theme: "", icons: "🌙🐇" }],
+  ["blue-song", { theme: "blue", icons: "🐳🎵" }],
+  ["dino-star", { theme: "gold", icons: "🦕⭐" }]
+]);
+const defaultCover = { theme: "", icons: "📖✨" };
+
+function renderStories(){
+  $("storyCount").textContent = stories.length + " 篇故事";
+  $("storyGrid").innerHTML = stories.map(s => {
+    const cover = storyCovers.get(s.id) || defaultCover;
+    return '<article class="card"><div class="cover '+cover.theme+'">'+cover.icons+'</div><div class="card-body"><h3>'+esc(s.title)+'</h3><p>'+esc((s.content||"").slice(0,76))+'…</p><div class="row"><button class="btn readBtn" data-id="'+esc(s.id)+'">开始阅读</button><button class="btn alt favBtn" data-id="'+esc(s.id)+'">收藏 '+(s.favorite_count||0)+'</button></div></div></article>';
+  }).join("");
+  document.querySelectorAll(".readBtn").forEach(b=>b.onclick=()=>openStory(b.dataset.id));
+  document.querySelectorAll(".favBtn").forEach(b=>b.onclick=()=>favorite(b.dataset.id))
+}
 async function favorite(id){try{await request("/api/stories/"+encodeURIComponent(id)+"/favorite",{method:"POST"});await loadStories()}catch(e){alert(e.message)}}
 async function openStory(id){try{const d=await request("/api/stories/"+encodeURIComponent(id));const s=d.story;$("storyView").innerHTML='<article class="story"><button class="btn alt" id="backBtn">返回书架</button><p class="pill">星光绘本 · 亲子共读</p><h1>'+esc(s.title)+'</h1><div class="story-copy">'+esc(s.content)+'</div><div class="story-meta"><b>故事场景</b><ol>'+(s.scenes||[]).map(x=>"<li>"+esc(x)+"</li>").join("")+'</ol><b>封面插画提示</b><p>'+esc(s.cover_prompt)+'</p></div><div class="row" style="margin-top:18px"><button class="btn alt" id="storyFav">收藏这篇</button></div></article>';$("backBtn").onclick=()=>show("homeView");$("storyFav").onclick=()=>favorite(id);show("storyView");window.scrollTo(0,0)}catch(e){alert(e.message)}}
 async function login(){adminKey=$("adminPassword").value.trim();try{await request("/api/admin/login",{method:"POST",body:JSON.stringify({password:adminKey})});sessionStorage.setItem("studioAdminKey",adminKey);$("loginError").textContent="";showAdmin();}catch(e){$("loginError").textContent=e.message;adminKey=""}}
