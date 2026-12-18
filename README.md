@@ -1,4 +1,4 @@
-# 小豆子星光工作室 V1.1.1
+# 小豆子星光工作室 V1.2
 
 后台支持编辑标题和正文。已通过的作品保存即更新，待审作品仍需审核。确认删除后作品标记为 deleted，从书架和后台隐藏。如需恢复，由数据库管理员按作品 ID 将状态改回 pending 后重新审核。
 
@@ -27,3 +27,9 @@ wrangler.json 指向现有正式库，使用 DB 和 AI 绑定。新环境须换�
 ## 构建
 node scripts/build.mjs
 node scripts/validate-artifact.mjs
+
+## V1.2 阳阳画室
+
+在「爷爷审核」登录，点击作品的「阳阳配图」，选择绘本封面或三个情节位置之一，检查描述后点击「让阳阳画一张」。草稿保存在 D1，可关闭画室后重新打开。核对内容后点击「采用这张图」并确认。待审作品仍需通过文字审核。生成图片消耗 Workers AI 额度，图片占用 D1 空间。详见 configs/yangyang_artist.md。
+
+部署前在目标 D1 库依次执行 drizzle/0001_stories.sql 和 drizzle/0002_art.sql（已有 stories 表可只执行第二份）。例如执行 `wrangler d1 execute DB --remote --file=drizzle/0002_art.sql`。使用 Node 24 运行 npm test。预览环境也需迁移数据库并绑定 AI 才能绘图。

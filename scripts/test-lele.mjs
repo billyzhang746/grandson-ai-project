@@ -67,3 +67,51 @@ test('后台编辑、冲突检测和删除确认',async()=>{
   assert.equal(db.prepare("SELECT status FROM stories WHERE id='moon-rabbit'").get().status,'deleted');
   db.close();
 });
+
+test('阳阳草稿受保护，按位置采用、换图和放弃，退审立即隐藏',async()=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {readFileSync}=await import('node:fs');
+  const db=new DatabaseSync(':memory:');
+  for(const file of ['0001_stories','0002_art'])db.exec(readFileSync('drizzle/'+file+'.sql','utf8'));
+  const DB={prepare(sql){
+    const stmt=db.prepare(sql);
+    let args=[];
+    return {bind(...params){args=params;return this},first(){return stmt.get(...args)},
+      run(){return {meta:stmt.run(...args)}},all(){return {results:stmt.all(...args)}}};
+  }};
+  let calls=0;
+  const env={DB,ADMIN_PASSWORD:'test',AI:{run:async(model,input)=>{
+    calls++;
+    if(model.includes('llama'))return {response:'A moon rabbit'};
+    assert.match(input.prompt,/moon rabbit/);
+    return {image:'/9j/AAAA'};
+  }}};
+  const call=(path,body,auth=true)=>worker.fetch(new Request('https://example.org/api/'+path,{
+    method:body?'POST':'GET',headers:auth?{authorization:'Bearer test'}:{},body:JSON.stringify(body)
+  }),env);
+  await call('stories');
+  const admin='admin/art/moon-rabbit/0',live='art/moon-rabbit/0';
+  const draw={action:'draw',prompt:'月亮上的兔子'};
+  assert.equal((await call(admin,draw,false)).status,401);
+  assert.equal((await call(admin,{...draw,prompt:' '})).status,400);
+  assert.equal(calls,0);
+  const generate=async()=> (await (await call(admin,draw)).json()).draft.version;
+  const version=await generate();
+  assert.equal(calls,2);
+  assert.equal((await call(admin,undefined,false)).status,401);
+  assert.equal((await call(live)).status,404);
+  assert.equal((await call(admin,{action:'publish',version:'stale'})).status,409);
+  assert.equal((await call(admin,{action:'publish',version})).status,200);
+  assert.equal((await call(live)).headers.get('content-type'),'image/jpeg');
+  assert.equal((await call('art/moon-rabbit/1')).status,404);
+  assert.equal((await (await call('stories/moon-rabbit')).json()).story.art,'0');
+  const next=await generate();
+  assert.equal((await call(live)).status,200);
+  assert.equal((await call(admin,{action:'discard',version:next})).status,200);
+  assert.equal((await call(live)).status,200);
+  assert.equal((await call(admin,{action:'publish',version:await generate()})).status,200);
+  assert.equal((await (await call(admin)).json()).draft,null);
+  db.exec("UPDATE stories SET status='pending'");
+  assert.equal((await call(live)).status,404);
+  db.close();
+});

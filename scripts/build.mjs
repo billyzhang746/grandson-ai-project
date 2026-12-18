@@ -6,4 +6,5 @@ await mkdir("dist/drizzle", { recursive: true });
 await cp("worker/index.js", "dist/server/index.js");
 await cp(".openai/hosting.json", "dist/.openai/hosting.json");
 await cp("drizzle/0001_stories.sql", "dist/drizzle/0001_stories.sql");
+await cp("drizzle/0002_art.sql", "dist/drizzle/0002_art.sql");
 
