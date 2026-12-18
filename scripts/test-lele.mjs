@@ -31,3 +31,39 @@ test('处理无模型、模型异常、截断和不合适的输出',async()=>{
   for(const response of ['没写完','赛罗\n'+'星'.repeat(150)])
     assert.equal((await generate('海底旅行',()=>({response}))).status,422);
 });
+
+test('缺少独立标题时保留完整首段，并生成短标题',async()=>{
+  const content='小闪和小豆子乘着彩虹飞船，去帮助一颗找不到家的小星星。飞船在天空中嗖嗖嗖地飞行。\n\n'+'他们和朋友找到了小星星。'.repeat(10);
+  const r=await generate('彩虹飞船',()=>({response:content}));
+  assert.deepEqual(await r.json(),{title:'彩虹飞船与迷路的小星星',content});
+});
+
+test('后台编辑、冲突检测和删除确认',async()=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {readFileSync}=await import('node:fs');
+  const db=new DatabaseSync(':memory:');
+  db.exec(readFileSync('drizzle/0001_stories.sql','utf8'));
+  const DB={prepare(sql){
+    const stmt=db.prepare(sql);
+    let args=[];
+    return {bind(...params){args=params;return this},first(){return stmt.get(...args)},
+      run(){return {meta:stmt.run(...args)}},all(){return {results:stmt.all(...args)}}};
+  }};
+  const call=(method,body,key='test')=>worker.fetch(new Request('https://example.org/api/admin/stories/moon-rabbit',
+    {method,headers:{authorization:'Bearer '+key},body:JSON.stringify(body)}),{DB,ADMIN_PASSWORD:'test'});
+  assert.equal((await call('PATCH',{},'wrong')).status,401);
+  const row=db.prepare("SELECT * FROM stories WHERE id='moon-rabbit'").get();
+  const patch={title:'新标题',content:'新正文',updated_at:row.updated_at};
+  assert.equal((await call('PATCH',{...patch,title:' '})).status,400);
+  const result=await (await call('PATCH',patch)).json();
+  assert.equal(result.story.content,patch.content);
+  assert.equal(result.story.status,row.status);
+  assert.equal((await call('PATCH',{...patch,updated_at:'old'})).status,409);
+  const confirm={confirm:'moon-rabbit'};
+  assert.equal((await call('DELETE',confirm,'wrong')).status,401);
+  assert.equal((await call('DELETE',{})).status,400);
+  assert.equal((await call('DELETE',confirm)).status,200);
+  assert.equal((await call('PATCH',{status:'approved'})).status,404);
+  assert.equal(db.prepare("SELECT status FROM stories WHERE id='moon-rabbit'").get().status,'deleted');
+  db.close();
+});
